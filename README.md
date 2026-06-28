@@ -64,6 +64,7 @@ generated from [`drumee/debian`](https://github.com/drumee/debian).
 | `/native` | Debian/Ubuntu bootstrap (`curl … /native \| sudo bash`) |
 | `/config/render.mjs` | Standalone config renderer, fetched by `/install` at runtime |
 | `/config/drumee.example.yaml` | Annotated example configuration |
+| `/bin/drumee-ctl`, `/bin/drumee-plugin` | Management CLIs, auto-installed by `/install` onto the host |
 | `/drumee-archive-keyring.asc` | APT repository signing **public** key (fetched by `/native`) |
 | `CNAME` | Binds the Pages site to `get.drumee.com` |
 | `.nojekyll` | Disables Jekyll so files like `install` are served verbatim |
