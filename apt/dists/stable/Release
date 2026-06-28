@@ -1,0 +1,23 @@
+Architectures: all
+Codename: stable
+Components: main
+Date: Sun, 21 Jun 2026 07:37:57 +0000
+Label: Drumee
+Origin: Drumee
+Suite: stable
+MD5Sum:
+ 31ba3cba9f9618ff5227834e46fa4b40              134 Release
+ d72326b471f32ad21a9f39a90dcfee5d             2841 main/binary-all/Packages
+ 952466a00e5106cf934cdd7990e23464             1324 main/binary-all/Packages.gz
+SHA1:
+ ff64707b90e1db7920fb21eda8f20cd3d385b37c              134 Release
+ 831fea71eeefd55786f9d08d69193721e9065dda             2841 main/binary-all/Packages
+ e3d9dd8e0fa44b5c4af0c577472f7f5f6f95d3d5             1324 main/binary-all/Packages.gz
+SHA256:
+ 7917af80f30b734dc57f0751119e1c629644b728c5397c1672fab37e08aa8b37              134 Release
+ 4b47303244a24409f4bc8263056e490c71cf86d6722db5ff44f11fd3291b5ac5             2841 main/binary-all/Packages
+ cdf320d506c1252c461429925f080552c8865f3a350d8569794ff4e0fd43ad15             1324 main/binary-all/Packages.gz
+SHA512:
+ 3c6c258a6f1c8593aca4dedfbc2885db2d8b4ae482c137b2b0be49a5ad376c218863837ed0c59d810307b56ee7716941a5c5f54f27890e5ae117dce9229e3534              134 Release
+ f4c44cc75841bdca020bff8238d24b00a36bf91c67256f181c121ed386233b666297b4d21cdf3a2db09b6e2be3e37b8afabd8bf9778949b362ec44485f529106             2841 main/binary-all/Packages
+ 123021114270ddd964be8b7d2368adaa016882e1967db9f39591e20db7facc9e5543ca8cc9673201f8249a840172417ed9f4d30c067471b2278792631c0f6bc6             1324 main/binary-all/Packages.gz

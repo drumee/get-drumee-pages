@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get Drumee — self-host in one command</title>
+<meta name="description" content="Install Drumee on your own server: Docker Compose or native Debian/Ubuntu packages, from one command.">
+<style>
+  :root{--bg:#0b1020;--panel:#121a33;--ink:#e8ecf6;--dim:#9aa6c4;--line:#243156;--accent:#2cc2d6;--accent2:#7c5cff}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:radial-gradient(1200px 600px at 70% -10%,#1a2550 0,var(--bg) 55%);color:var(--ink);min-height:100vh}
+  .wrap{max-width:760px;margin:0 auto;padding:clamp(24px,6vw,64px) 20px 72px}
+  .logo{font-weight:800;letter-spacing:.5px;font-size:14px;color:var(--dim);text-transform:uppercase}
+  h1{font-size:clamp(28px,6vw,44px);line-height:1.15;margin:.4em 0 .2em}
+  h1 .g{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--dim);font-size:clamp(16px,2.6vw,19px);margin:0 0 28px;max-width:54ch}
+  .card{background:linear-gradient(180deg,var(--panel),#0e1530);border:1px solid var(--line);border-radius:16px;
+        padding:20px 20px 8px;margin:18px 0}
+  .card h2{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .card p{margin:.2em 0 .8em;color:var(--dim);font-size:14px}
+  .badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+  .rec{color:#0b1020;background:var(--accent);border-color:transparent}
+  pre{position:relative;overflow:auto;background:#070b18;border:1px solid var(--line);border-radius:10px;
+      padding:14px 16px;margin:0 0 16px;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#d7e3ff}
+  pre .c{color:#5fd0a6}
+  a{color:var(--accent)}
+  .links{display:flex;flex-wrap:wrap;gap:14px;margin-top:26px;font-size:14px}
+  .links a{text-decoration:none;border:1px solid var(--line);padding:8px 14px;border-radius:10px;color:var(--ink)}
+  .links a:hover{border-color:var(--accent)}
+  footer{margin-top:40px;color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">Drumee</div>
+  <h1>Self-host Drumee <span class="g">in one command.</span></h1>
+  <p class="sub">Your own sovereign data platform — auth, storage, backend, and frontend — on a server you control. Pick a path; both come from one config file.</p>
+
+  <div class="card">
+    <h2>🐳 Docker Compose <span class="badge rec">recommended</span></h2>
+    <p>Pulls prebuilt images and brings up the full stack. Isolated, easy upgrades.</p>
+    <pre><span class="c"># interactive — asks a few questions, then installs</span>
+curl -fsSL https://get.drumee.io/install | bash</pre>
+  </div>
+
+  <div class="card">
+    <h2>📦 Debian / Ubuntu <span class="badge">native</span></h2>
+    <p>Installs directly on a fresh host via <code>apt</code> — no Docker. Configures the machine itself.</p>
+    <pre><span class="c"># run on a fresh, dedicated Debian 12 / Ubuntu host</span>
+curl -fsSL https://get.drumee.io/native | sudo bash</pre>
+  </div>
+
+  <div class="links">
+    <a href="https://drumee.github.io/docs/self-hosting/overview">📖 Self-hosting docs</a>
+    <a href="https://drumee.github.io/docs/self-hosting/docker-compose">🐳 Docker guide</a>
+    <a href="https://drumee.github.io/docs/self-hosting/debian">📦 Debian guide</a>
+    <a href="https://github.com/drumee">⭐ GitHub</a>
+  </div>
+
+  <footer>Prefer to read the script first? <a href="/install">/install</a> · <a href="/native">/native</a> · APT repo at <a href="/apt/">/apt</a></footer>
+</div>
+</body>
+</html>
