@@ -1,18 +1,17 @@
-# get.drumee.io
+# get.drumee.com
 
 > The install host for **[Drumee](https://drumee.github.io)** self-hosting.
 > A static [GitHub Pages](https://pages.github.com/) site that serves the
-> one-command installers, the standalone config renderer, and the signed APT
-> repository.
+> one-command installers, the standalone config renderer, and the APT signing key.
 
-**Live site:** <https://get.drumee.io> · **Docs:** <https://drumee.github.io/docs/self-hosting/overview>
+**Live site:** <https://get.drumee.com> · **Docs:** <https://drumee.github.io/docs/self-hosting/overview>
 
 ```bash
 # Docker Compose (recommended)
-curl -fsSL https://get.drumee.io/install | bash
+curl -fsSL https://get.drumee.com/install | bash
 
 # Debian / Ubuntu (native packages)
-curl -fsSL https://get.drumee.io/native | sudo bash
+curl -fsSL https://get.drumee.com/native | sudo bash
 ```
 
 ---
@@ -26,7 +25,7 @@ curl -fsSL https://get.drumee.io/native | sudo bash
 - [Deployment](#deployment)
   - [1. Publish the site](#1-publish-the-site)
   - [2. Custom domain (DNS)](#2-custom-domain-dns)
-  - [3. Sign the APT repository](#3-sign-the-apt-repository)
+  - [3. Publish the APT repository (GitHub Releases)](#3-publish-the-apt-repository-github-releases)
   - [4. Make the container images public](#4-make-the-container-images-public)
 - [Updating on each release](#updating-on-each-release)
 - [Verifying the site](#verifying-the-site)
@@ -38,18 +37,23 @@ curl -fsSL https://get.drumee.io/native | sudo bash
 
 ## What this repo is
 
-This repository **is** the website published at `https://get.drumee.io`. It exists
-so that the install commands in the Drumee documentation resolve to real,
-versioned, signed artifacts:
+This repository **is** the website published at `https://get.drumee.com`. It exists
+so the install commands in the Drumee documentation resolve to real, signed
+artifacts:
 
 | Channel | Command | What it pulls |
 |---|---|---|
 | **Docker Compose** | `curl … /install \| bash` | `install` script → renders the stack, pulls images from `ghcr.io/drumee` |
-| **Debian / Ubuntu** | `curl … /native \| sudo bash` | `native` script → adds the `/apt` repo, runs `apt install drumee` |
+| **Debian / Ubuntu** | `curl … /native \| sudo bash` | `native` script → adds the APT repo, runs `apt install drumee` |
 
-It contains **no application source** — only the bootstrap scripts, the config
-renderer, and the APT package index. All of it is generated from
-[`drumee/debian`](https://github.com/drumee/debian).
+It contains **no application source** and **no `.deb` binaries** — only the bootstrap
+scripts, the config renderer, and the repository signing key. Everything is
+generated from [`drumee/debian`](https://github.com/drumee/debian).
+
+> **Why no `.deb`s here?** The `drumee-static` package alone is ~175 MB, over
+> GitHub's 100 MB per-file git limit. The APT packages are hosted as **GitHub
+> Release assets** instead (2 GB/file limit) — see
+> [the `apt-stable` release](https://github.com/drumee/get-drumee-pages/releases/tag/apt-stable).
 
 ## Site map
 
@@ -60,10 +64,26 @@ renderer, and the APT package index. All of it is generated from
 | `/native` | Debian/Ubuntu bootstrap (`curl … /native \| sudo bash`) |
 | `/config/render.mjs` | Standalone config renderer, fetched by `/install` at runtime |
 | `/config/drumee.example.yaml` | Annotated example configuration |
-| `/apt/` | Signed flat APT repository (`deb https://get.drumee.io/apt stable main`) |
-| `/apt/drumee-archive-keyring.asc` | Repository signing public key |
-| `CNAME` | Binds the Pages site to `get.drumee.io` |
+| `/drumee-archive-keyring.asc` | APT repository signing **public** key (fetched by `/native`) |
+| `CNAME` | Binds the Pages site to `get.drumee.com` |
 | `.nojekyll` | Disables Jekyll so files like `install` are served verbatim |
+
+The **APT package pool** lives outside this repo, in the `apt-stable`
+[GitHub Release](https://github.com/drumee/get-drumee-pages/releases/tag/apt-stable):
+
+```
+releases/download/apt-stable/
+  Release  InRelease  Release.gpg  Packages  Packages.gz
+  drumee_*.deb  drumee-infra_*.deb  drumee-schemas_*.deb
+  drumee-server-pod_*.deb  drumee-ui-pod_*.deb  drumee-static_*.deb
+```
+
+Clients use it as a **flat** APT repo:
+
+```
+deb [signed-by=/etc/apt/keyrings/drumee.asc] \
+  https://github.com/drumee/get-drumee-pages/releases/download/apt-stable/ ./
+```
 
 ## How the content is generated
 
@@ -77,30 +97,31 @@ served files; edit them in `drumee/debian` and re-sync (see
 | `native` | `scripts/install-native.sh` |
 | `config/render.mjs` | `config/render.mjs` |
 | `config/drumee.example.yaml` | `config/drumee.example.yaml` |
-| `apt/**` | output of `scripts/publish-apt.sh` |
+| `drumee-archive-keyring.asc` + release assets | output of `scripts/publish-apt.sh` |
 
 ## Architecture
 
 ```
-                         ┌─────────────────────────────┐
-   user $ curl …/install │  get.drumee.io (this repo)  │
-   user $ curl …/native  │  GitHub Pages · master /    │
-            ───────────► │                             │
-                         │   /install   /native        │
-                         │   /config/render.mjs        │
-                         │   /apt/  (signed index)     │
-                         └──────────────┬──────────────┘
-                                        │
-              Docker path ──────────────┤────────────── Debian path
-                                        │
-          pulls images from             │          adds APT repo, then
-          ghcr.io/drumee  ◄─────────────┘          apt install drumee ◄── /apt
+                         ┌──────────────────────────────┐
+   user $ curl …/install │  get.drumee.com (this repo)  │
+   user $ curl …/native  │  GitHub Pages · master /     │
+            ───────────► │   /install  /native          │
+                         │   /config/render.mjs         │
+                         │   /drumee-archive-keyring.asc│
+                         └───────┬───────────────┬──────┘
+                                 │               │
+                   Docker path ──┘               └── Debian path
+                                 │               │
+                pulls images from│               │ apt fetches packages from
+                ghcr.io/drumee   ▼               ▼ the apt-stable GitHub Release
+                                              github.com/drumee/get-drumee-pages
+                                                /releases/download/apt-stable/
 ```
 
 - **Docker path** needs the public container registry (`ghcr.io/drumee`); this
-  site only ships the *installer*, not the images.
-- **Debian path** is fully self-contained in this site: the `native` script adds
-  `/apt` and installs from it. No registry required.
+  site ships only the *installer*, not the images.
+- **Debian path** uses this site for the bootstrap + signing key, and the
+  `apt-stable` Release for the packages. No registry required.
 
 ## Deployment
 
@@ -115,109 +136,107 @@ Push this directory to the default branch and enable Pages from it:
 git push origin master
 ```
 
-In the GitHub UI: **Settings → Pages → Build and deployment →
-Deploy from a branch → `master` / `/ (root)`.**
-
-> The repository, Pages, and the `CNAME` are already configured for
-> `get.drumee.io`. If you are bootstrapping a fresh fork, also create the repo and
-> set the custom domain to `get.drumee.io` in Pages settings.
+GitHub UI: **Settings → Pages → Build and deployment → Deploy from a branch →
+`master` / `/ (root)`.** (Already configured for this repo.)
 
 ### 2. Custom domain (DNS)
 
-The `CNAME` file pins the site to `get.drumee.io`. Add a matching DNS record at the
-domain's DNS provider (drumee.io is hosted at **OVH**):
+The `CNAME` file pins the site to `get.drumee.com`. Add a matching DNS record at the
+domain's DNS provider — `drumee.com` is hosted at **OVH**:
 
 ```
-get.drumee.io.   CNAME   drumee.github.io.
+get.drumee.com.   CNAME   drumee.github.io.
 ```
 
-OVH: **Web Cloud → Domain names → drumee.io → DNS zone → Add an entry → CNAME**,
-sub-domain `get`, target `drumee.github.io.` (trailing dot). Propagation takes a
-few minutes. Once the certificate is issued, tick **Enforce HTTPS** in Pages
-settings.
+OVH: **Web Cloud → Domain names → drumee.com → DNS zone → Add an entry → CNAME**,
+sub-domain `get`, target `drumee.github.io.` (trailing dot). Propagation takes a few
+minutes. Once the certificate issues, tick **Enforce HTTPS** in Pages settings.
 
-### 3. Sign the APT repository
+### 3. Publish the APT repository (GitHub Releases)
 
-> ⚠️ The `/apt` tree committed here is signed with a **throwaway key** from a
-> dry-run. Replace it with the project signing key before announcing the native
-> channel — otherwise clients import an untrusted key.
-
-From a `drumee/debian` checkout, with the project GPG **secret** key imported:
+The packages are hosted as assets of the `apt-stable` release. Rebuild and
+re-upload whenever the `.deb`s change:
 
 ```bash
-scripts/publish-apt.sh --debs=out-debs --out=/tmp/apt --key=release@drumee.org
+# in a drumee/debian checkout, with the project GPG secret key imported:
+scripts/publish-apt.sh --debs=out-debs --out=/tmp/apt-flat --key=release@drumee.org
 
-rm -rf apt && cp -r /tmp/apt apt
-git add apt && git commit -m "apt: re-sign with project key" && git push
+# upload every file in /tmp/apt-flat as assets of the 'apt-stable' release
+# (replacing the previous assets), and copy the keyring into this repo:
+cp /tmp/apt-flat/drumee-archive-keyring.asc .
+git add drumee-archive-keyring.asc && git commit -m "apt: update signing key" && git push
 ```
 
-Clients then trust `/apt/drumee-archive-keyring.asc` automatically via the `native`
-bootstrap.
+> ⚠️ The keyring currently committed was produced with a **local build key**
+> (`Drumee Local Build`). Re-sign with the real project key before announcing the
+> native channel, or clients import an untrusted key.
 
 ### 4. Make the container images public
 
 The Docker path pulls from `ghcr.io/drumee`. Those packages must be **public**:
-
-GitHub → `drumee` org → **Packages** → for each image (`server-pod`, `ui-build`,
-`schemas`, …) → **Package settings → Change visibility → Public.**
-
-The Debian path does **not** need this.
+GitHub → `drumee` org → **Packages** → each (`server-pod`, `ui-build`, `schemas`, …)
+→ **Package settings → Change visibility → Public.** The Debian path doesn't need this.
 
 ## Updating on each release
-
-The served files are snapshots; refresh them whenever the upstream sources change:
 
 ```bash
 DEBIAN=../debian   # path to your drumee/debian checkout
 
-cp "$DEBIAN/scripts/get-drumee.sh"          install
-cp "$DEBIAN/scripts/install-native.sh"      native
-cp "$DEBIAN/config/render.mjs"              config/render.mjs
-cp "$DEBIAN/config/drumee.example.yaml"     config/drumee.example.yaml
-# rebuild + re-sign the APT index for the new .debs (see step 3)
+# 1) refresh the static entry points
+cp "$DEBIAN/scripts/get-drumee.sh"       install
+cp "$DEBIAN/scripts/install-native.sh"   native
+cp "$DEBIAN/config/render.mjs"           config/render.mjs
+cp "$DEBIAN/config/drumee.example.yaml"  config/drumee.example.yaml
 
-git add -A && git commit -m "sync installers + apt for vX.Y.Z" && git push
+# 2) rebuild + re-upload the apt-stable release assets (see step 3)
+
+git add -A && git commit -m "sync installers for vX.Y.Z" && git push
 ```
 
-> **Recommended:** wire this into `drumee/debian`'s `release.yml` as a Pages deploy
-> step so a tagged release republishes the installers and a freshly signed `/apt`
+> **Recommended:** wire steps 1–2 into `drumee/debian`'s `release.yml` so a tagged
+> release republishes the installers (Pages) and the `apt-stable` assets (Releases)
 > automatically.
 
 ## Verifying the site
 
 ```bash
 # domain resolves to GitHub Pages
-curl -s "https://dns.google/resolve?name=get.drumee.io&type=CNAME"
+curl -s "https://dns.google/resolve?name=get.drumee.com&type=CNAME"
 
-# installers are served verbatim (shebang on line 1, not HTML)
-curl -fsSL https://get.drumee.io/install | head -1     # -> #!/bin/bash
-curl -fsSL https://get.drumee.io/native  | head -1     # -> #!/bin/bash
+# installers served verbatim (shebang on line 1, not HTML)
+curl -fsSL https://get.drumee.com/install | head -1     # -> #!/bin/bash
+curl -fsSL https://get.drumee.com/native  | head -1     # -> #!/bin/bash
 
-# APT metadata is reachable and signed
-curl -fsSL https://get.drumee.io/apt/dists/stable/InRelease | head -5
+# signing key is served
+curl -fsSL https://get.drumee.com/drumee-archive-keyring.asc | head -1
+
+# APT metadata + a package are reachable from the release
+BASE=https://github.com/drumee/get-drumee-pages/releases/download/apt-stable
+curl -fsSL "$BASE/Release" | head -5
+curl -fsSIL "$BASE/drumee-infra_1.2.11_all.deb" | grep -i '^HTTP'
 ```
 
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `curl …/install` returns HTML | Hitting `/` (the landing page) instead of `/install` | Use the full path `…/install` — Pages serves `index.html` at `/` |
-| `install`/`native` downloads instead of executes | normal — `\| bash` pipes it; opening in a browser downloads it | Run via `curl … \| bash`, not the browser |
-| `apt update` fails on signature | `/apt` still signed with the throwaway key | Complete [step 3](#3-sign-the-apt-repository) |
+| `curl …/install` returns HTML | Hitting `/` (the landing page) | Use the full path `…/install` — Pages serves `index.html` at `/` |
+| `install`/`native` downloads instead of executes | normal — `\| bash` pipes it; a browser downloads it | Run via `curl … \| bash`, not the browser |
+| `apt update` fails on signature | keyring still the local build key, or wrong `signed-by` | Re-sign with the project key (step 3); confirm `/etc/apt/keyrings/drumee.asc` |
+| `apt` can't find packages | `apt-stable` release assets missing/renamed | Re-run step 3 and re-upload all assets |
 | Docker path can't pull images | `ghcr.io/drumee` packages are private | Complete [step 4](#4-make-the-container-images-public) |
 | Domain shows GitHub 404 | DNS not propagated, or Pages custom domain unset | Recheck the CNAME record and Pages **Custom domain** |
 
 ## Conventions & constraints
 
-- **Pages serves `index.html` at `/`.** The installers therefore live at *paths*
+- **Pages serves `index.html` at `/`.** The installers live at *paths*
   (`/install`, `/native`), not the domain root.
-- **`.nojekyll` is required** so extensionless files (`install`, `native`) and
-  `apt/` are served byte-for-byte.
+- **`.nojekyll` is required** so extensionless files (`install`, `native`) are
+  served byte-for-byte.
+- **No `.deb`s in git** — they exceed GitHub's 100 MB file limit; they live as
+  `apt-stable` Release assets (2 GB/file).
 - **Don't edit served files here** — edit the upstream source in `drumee/debian`
   and re-sync, so the site never drifts from what's tested.
-- **Large binaries:** the `.deb`s in `/apt/pool` are committed for simplicity.
-  GitHub warns above 50 MB; if this becomes unwieldy, move the `.deb`s to GitHub
-  Releases and point the APT `pool` at those URLs.
 
 ## Related repositories
 
@@ -225,4 +244,4 @@ curl -fsSL https://get.drumee.io/apt/dists/stable/InRelease | head -5
 |---|---|
 | [`drumee/debian`](https://github.com/drumee/debian) | Source of the installers, renderer, and package builders |
 | [`drumee/drumee.github.io`](https://github.com/drumee/drumee.github.io) | Documentation site, incl. the [self-hosting guides](https://drumee.github.io/docs/self-hosting/overview) |
-| **`drumee/get-drumee-pages`** | This repo — the `get.drumee.io` install host |
+| **`drumee/get-drumee-pages`** | This repo — the `get.drumee.com` install host + `apt-stable` release |
