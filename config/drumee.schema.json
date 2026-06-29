@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://drumee.org/config/drumee.schema.json",
+  "title": "Drumee instance configuration",
+  "description": "Single source of truth for a Drumee deployment. Rendered by config/render.mjs into a container .env, a docker-compose.yml, and a native debconf preseed (install.conf).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["instance"],
+  "properties": {
+    "instance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "domain", "admin_email"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1, "description": "Human-friendly label for the instance/team." },
+        "domain": { "type": "string", "minLength": 1, "description": "Primary domain. Use 'local' for a non-Internet-reachable install." },
+        "local_mode": { "type": "boolean", "default": false, "description": "True for local-only (not reachable from the public Internet)." },
+        "admin_email": { "type": "string", "format": "email", "description": "Administrator login identifier and notification address." }
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ip4": { "type": "string", "default": "auto", "description": "Public IPv4, or 'auto' to detect at install time." },
+        "ip6": { "type": "string", "default": "auto", "description": "Public IPv6, or 'auto' to detect at install time." },
+        "services": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Optional named services to enable." }
+      }
+    },
+    "tls": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["acme", "own", "self-signed"], "default": "acme", "description": "acme = auto-issue via ZeroSSL/Let's Encrypt; own = bring your own wildcard certs; self-signed = local dev." },
+        "acme_email": { "type": "string", "format": "email", "description": "Required when mode=acme. Account email for the ACME provider." },
+        "own_cert_path": { "type": "string", "description": "Required when mode=own. Path to wildcard certs for the domain." }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data_dir": { "type": "string", "default": "/data", "description": "Drumee filesystem (MFS) storage root." },
+        "db_dir": { "type": "string", "default": "/srv/db", "description": "Database storage path." },
+        "backup_location": { "type": "string", "description": "Backup target; should be a different partition. May be a remote rsync target." },
+        "exchange_location": { "type": "string", "default": "/exchangearea", "description": "Host <-> Drumee file exchange directory." }
+      }
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": { "type": "string", "default": "mariadb", "description": "DB host. 'mariadb' (compose service) for containers, 'localhost' for native." },
+        "port": { "type": "integer", "default": 3306 },
+        "name": { "type": "string", "default": "drumee" },
+        "user": { "type": "string", "default": "drumee-app" },
+        "password": { "type": ["string", "null"], "default": null, "description": "App user password. Null = generate. The user is granted broad privileges (the app creates per-hub/drumate DBs at runtime)." },
+        "root_password": { "type": ["string", "null"], "default": null, "description": "MariaDB root/admin password used by schemas-init to create DBs + grant the app user. Null = generate." }
+      }
+    },
+    "redis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": { "type": "string", "default": "redis" },
+        "port": { "type": "integer", "default": 6379 },
+        "password": { "type": ["string", "null"], "default": null, "description": "Null = generate a strong random password at render time." }
+      }
+    },
+    "email": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Outbound SMTP for notifications and the welcome email.",
+      "properties": {
+        "host": { "type": "string" },
+        "port": { "type": "integer", "default": 587 },
+        "secure": { "type": "boolean", "default": false },
+        "user": { "type": "string" },
+        "password": { "type": ["string", "null"], "default": null }
+      }
+    },
+    "optional_services": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Heavy/optional services. In the container channel these map to docker-compose profiles.",
+      "properties": {
+        "jitsi": { "type": "boolean", "default": false },
+        "prosody": { "type": "boolean", "default": false },
+        "coturn": { "type": "boolean", "default": false }
+      }
+    },
+    "ports": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Internal listener ports the reverse proxy targets. Must match the app's yp.sys_conf listeners.",
+      "properties": {
+        "api": { "type": "integer", "default": 24000, "description": "service.js REST listener (--restPort), proxied at /-/*." },
+        "ui": { "type": "integer", "default": 23000, "description": "index.js page + WebSocket listener (--pushPort)." }
+      }
+    },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Image tags for the container channel. Set `product` to the release-train version (the tag all images share); the per-component keys are optional overrides that default to `product`.",
+      "properties": {
+        "product": { "type": "string", "default": "latest", "description": "Release-train version — the tag all drumee/* images share (e.g. 1.0.0). Pin this for reproducible deploys + rollback." },
+        "server": { "type": "string", "description": "Override server-pod image tag (defaults to product)." },
+        "ui": { "type": "string", "description": "Override ui-build image tag (defaults to product)." },
+        "schemas": { "type": "string", "description": "Override schemas image tag (defaults to product)." },
+        "static": { "type": "string", "description": "Override static image tag (defaults to product)." }
+      }
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Container image source. Set registry to where publish-images.sh pushed (e.g. ghcr.io/drumee).",
+      "properties": {
+        "registry": { "type": "string", "default": "drumee", "description": "Image namespace/registry prefix for the drumee/* images." }
+      }
+    }
+  }
+}
