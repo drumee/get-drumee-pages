@@ -168,9 +168,23 @@ cp /tmp/apt-flat/drumee-archive-keyring.asc .
 git add drumee-archive-keyring.asc && git commit -m "apt: update signing key" && git push
 ```
 
-> ⚠️ The keyring currently committed was produced with a **local build key**
-> (`Drumee Local Build`). Re-sign with the real project key before announcing the
-> native channel, or clients import an untrusted key.
+The committed keyring is now the key that actually signs `apt.drumee.net`:
+`Somanos Sar <somanos@drumee.com>`, fingerprint `ACFE 9371 17EA 4E98 2F47 9115
+B595 57C6 E7E3 17D1`. Verify after any re-sign — the two must match, or every
+client that imported this file fails `apt update` with `NO_PUBKEY`:
+
+```bash
+gpg --show-keys --with-colons drumee-archive-keyring.asc | awk -F: '/^fpr:/{print $10; exit}'
+curl -fsSL https://apt.drumee.net/drumee-archive-keyring.asc \
+  | gpg --show-keys --with-colons | awk -F: '/^fpr:/{print $10; exit}'
+```
+
+> ⚠️ Until 2026-08-03 this file held a throwaway **local build key**
+> (`Drumee Local Build`, ed25519 `8BD80AC67B941B17`) — the one
+> `scripts/apt-repo-local.sh` generates on the spot and never commits. It could
+> not verify anything on `apt.drumee.net`, so following the manual instructions
+> below produced `NO_PUBKEY` on the first `apt update`. `/native` was unaffected:
+> it fetches the keyring from `apt.drumee.net`, not from here.
 
 ### 4. Make the container images public
 
@@ -180,23 +194,46 @@ GitHub → `drumee` org → **Packages** → each (`server-pod`, `ui-build`, `sc
 
 ## Updating on each release
 
+Normally you do **not** do this by hand: `scripts/publish-site.sh` in
+`drumee/debian` publishes the apt repository and this content in one run, and is
+what `release.yml` calls on a tag.
+
+```bash
+APT_SSH_HOST=debian@apt.drumee.net GH_TOKEN=<token> \
+  scripts/publish-site.sh --debs=out-debs --key=somanos@drumee.com
+```
+
+Its `GH_TOKEN` needs **Contents: write** on this repository. A fine-grained PAT
+that only *reads* fails at the push with `Permission to
+drumee/get-drumee-pages.git denied` — while every read (clone, API) still
+succeeds, because this repo is public. The apt half of the run has already
+deployed by then, so a failure there leaves apt current and this content stale.
+
+The by-hand equivalent, when the token is the thing that is broken — note the
+sources are `containers.sh` and `baremetal.sh`, renamed from the
+`get-drumee.sh` / `install-native.sh` this recipe used to name:
+
 ```bash
 DEBIAN=../debian   # path to your drumee/debian checkout
 
 # 1) refresh the static entry points
-cp "$DEBIAN/scripts/get-drumee.sh"       install
-cp "$DEBIAN/scripts/install-native.sh"   native
+cp "$DEBIAN/scripts/containers.sh"       install
+cp "$DEBIAN/scripts/baremetal.sh"        native
 cp "$DEBIAN/config/render.mjs"           config/render.mjs
+cp "$DEBIAN/config/drumee.schema.json"   config/drumee.schema.json
 cp "$DEBIAN/config/drumee.example.yaml"  config/drumee.example.yaml
+cp "$DEBIAN/bin/drumee-ctl"              bin/drumee-ctl
+cp "$DEBIAN/bin/drumee-plugin"           bin/drumee-plugin
+chmod +x install native bin/*
 
 # 2) rebuild + re-upload the apt-stable release assets (see step 3)
 
 git add -A && git commit -m "sync installers for vX.Y.Z" && git push
 ```
 
-> **Recommended:** wire steps 1–2 into `drumee/debian`'s `release.yml` so a tagged
-> release republishes the installers (Pages) and the `apt-stable` assets (Releases)
-> automatically.
+`render.mjs` needs `drumee.schema.json` beside it to run standalone, and `/native`
+installs the two CLIs from `bin/` — all three are easy to forget by hand, which is
+the reason to use `publish-site.sh`.
 
 ## Verifying the site
 
