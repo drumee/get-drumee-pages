@@ -4,7 +4,7 @@
 > A static [GitHub Pages](https://pages.github.com/) site that serves the
 > one-command installers, the standalone config renderer, and the APT signing key.
 
-**Live site:** <https://get.drumee.com> · **Docs:** <https://drumee.github.io/docs/self-hosting/overview>
+**Live site:** <https://get.drumee.com> · **Docs:** <https://docs.drumee.com/getting-started>
 
 ```bash
 # Docker Compose (recommended)
@@ -281,5 +281,5 @@ curl -fsSIL "$BASE/drumee-infra_1.2.11_all.deb" | grep -i '^HTTP'
 | Repo | Role |
 |---|---|
 | [`drumee/debian`](https://github.com/drumee/debian) | Source of the installers, renderer, and package builders |
-| [`drumee/drumee.github.io`](https://github.com/drumee/drumee.github.io) | Documentation site, incl. the [self-hosting guides](https://drumee.github.io/docs/self-hosting/overview) |
+| [`drumee/drumee.github.io`](https://github.com/drumee/drumee.github.io) | Documentation site, incl. the [self-hosting guides](https://docs.drumee.com/getting-started) |
 | **`drumee/get-drumee-pages`** | This repo — the `get.drumee.com` install host + `apt-stable` release |
